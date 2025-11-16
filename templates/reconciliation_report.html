@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}Reconciliation Report - WO {{ report.work_order.work_order_no }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Reconciliation Report</h2>
+    <h3>Work Order {{ report.work_order.work_order_no }}</h3>
+    <div class="header-actions">
+        <a href="{{ url_for('work_order_detail', work_order_no=report.work_order.work_order_no) }}" class="btn btn-secondary">Back to Details</a>
+        <a href="{{ url_for('export_reconciliation', work_order_no=report.work_order.work_order_no) }}" class="btn btn-primary">Export to Excel</a>
+    </div>
+</div>
+
+<!-- Status Banner -->
+<div class="status-banner {% if report.can_close %}status-success{% elif report.has_errors %}status-error{% else %}status-warning{% endif %}">
+    {% if report.can_close %}
+        <h3>Ready to Close</h3>
+        <p>This work order has passed reconciliation and can be closed.</p>
+    {% elif report.has_errors %}
+        <h3>Errors Found</h3>
+        <p>This work order has {{ report.issues|selectattr('severity', 'equalto', 'ERROR')|list|length }} error(s) that must be resolved before closing.</p>
+    {% else %}
+        <h3>Review Required</h3>
+        <p>This work order has {{ report.issues|selectattr('severity', 'equalto', 'WARNING')|list|length }} warning(s) to review.</p>
+    {% endif %}
+</div>
+
+<!-- Work Order Summary -->
+<div class="reconciliation-summary">
+    <div class="summary-card">
+        <h4>Estimated Cost</h4>
+        <p class="amount">${{ "{:,.2f}".format(report.work_order.estimated_cost) }}</p>
+    </div>
+    <div class="summary-card">
+        <h4>Actual Cost</h4>
+        <p class="amount">${{ "{:,.2f}".format(report.work_order.actual_cost) }}</p>
+    </div>
+    <div class="summary-card {% if report.work_order.cost_variance > 0 %}variance-over{% else %}variance-under{% endif %}">
+        <h4>Variance</h4>
+        <p class="amount">${{ "{:+,.2f}".format(report.work_order.cost_variance) }}</p>
+        <p class="percentage">({{ "{:+.1f}".format(report.work_order.variance_percent) }}%)</p>
+    </div>
+</div>
+
+<!-- Issues -->
+{% if report.issues %}
+<section class="issues-section">
+    <h3>Reconciliation Issues ({{ report.issues|length }})</h3>
+
+    <!-- Errors -->
+    {% set errors = report.issues|selectattr('severity', 'equalto', 'ERROR')|list %}
+    {% if errors %}
+    <div class="issues-group">
+        <h4 class="issue-header issue-error">Errors ({{ errors|length }})</h4>
+        {% for issue in errors %}
+        <div class="issue-card issue-error">
+            <div class="issue-header-row">
+                <span class="issue-category">{{ issue.category|replace('_', ' ') }}</span>
+                {% if issue.line_reference %}
+                <span class="issue-reference">{{ issue.line_reference }}</span>
+                {% endif %}
+            </div>
+            <p class="issue-description">{{ issue.description }}</p>
+            {% if issue.recommendation %}
+            <p class="issue-recommendation"><strong>Recommendation:</strong> {{ issue.recommendation }}</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Warnings -->
+    {% set warnings = report.issues|selectattr('severity', 'equalto', 'WARNING')|list %}
+    {% if warnings %}
+    <div class="issues-group">
+        <h4 class="issue-header issue-warning">Warnings ({{ warnings|length }})</h4>
+        {% for issue in warnings %}
+        <div class="issue-card issue-warning">
+            <div class="issue-header-row">
+                <span class="issue-category">{{ issue.category|replace('_', ' ') }}</span>
+                {% if issue.line_reference %}
+                <span class="issue-reference">{{ issue.line_reference }}</span>
+                {% endif %}
+            </div>
+            <p class="issue-description">{{ issue.description }}</p>
+            {% if issue.recommendation %}
+            <p class="issue-recommendation"><strong>Recommendation:</strong> {{ issue.recommendation }}</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Info -->
+    {% set infos = report.issues|selectattr('severity', 'equalto', 'INFO')|list %}
+    {% if infos %}
+    <div class="issues-group">
+        <h4 class="issue-header issue-info">Information ({{ infos|length }})</h4>
+        {% for issue in infos %}
+        <div class="issue-card issue-info">
+            <div class="issue-header-row">
+                <span class="issue-category">{{ issue.category|replace('_', ' ') }}</span>
+            </div>
+            <p class="issue-description">{{ issue.description }}</p>
+            {% if issue.recommendation %}
+            <p class="issue-recommendation"><strong>Note:</strong> {{ issue.recommendation }}</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</section>
+{% else %}
+<div class="no-issues">
+    <h3>No Issues Found</h3>
+    <p>This work order has passed all reconciliation checks.</p>
+</div>
+{% endif %}
+
+<!-- Closeout Checklist -->
+<section class="checklist-section">
+    <h3>Work Order Closeout Checklist</h3>
+    <p class="subtitle">Review and complete the following items before closing this work order:</p>
+    <div class="checklist">
+        {% for item in checklist %}
+        <div class="checklist-item">
+            <label>
+                <input type="checkbox" class="checklist-checkbox">
+                {{ item }}
+            </label>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- RUS Compliance Notes -->
+<section class="compliance-section">
+    <h3>RUS Compliance Notes</h3>
+    <div class="compliance-info">
+        <p><strong>Applicable Standards:</strong></p>
+        <ul>
+            <li>RUS Bulletin 1767B-1: Uniform System of Accounts - Electric Program</li>
+            <li>7 CFR Part 1767: Accounting Requirements for RUS Electric Borrowers</li>
+            <li>RUS Bulletin 1724D-101B: Construction Work Plans (if applicable)</li>
+        </ul>
+        <p class="note"><strong>Note:</strong> Work orders exceeding $100,000 may require additional RUS reporting on Form 595.</p>
+    </div>
+</section>
+
+<!-- Action Buttons -->
+<div class="action-buttons">
+    {% if report.can_close %}
+    <button class="btn btn-success btn-large" onclick="confirmClose()">Close Work Order</button>
+    {% else %}
+    <button class="btn btn-secondary btn-large" disabled title="Resolve all errors before closing">Close Work Order</button>
+    {% endif %}
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">Return to Work Order List</a>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function confirmClose() {
+    if (confirm('Are you sure you want to close this work order? This action cannot be undone.')) {
+        alert('Work order close functionality will be implemented in NISC ABS integration.');
+        // TODO: Implement actual close functionality
+    }
+}
+</script>
+{% endblock %}

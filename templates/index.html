@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Work Orders - Reconciliation System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Open Work Orders Pending Reconciliation</h2>
+    <p class="subtitle">Select a work order to view details and perform reconciliation</p>
+</div>
+
+{% if work_orders %}
+<table class="work-order-table">
+    <thead>
+        <tr>
+            <th>Work Order #</th>
+            <th>Description</th>
+            <th>Status</th>
+            <th>Open Date</th>
+            <th>Estimated Cost</th>
+            <th>Actual Cost</th>
+            <th>Variance</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for wo in work_orders %}
+        <tr class="{% if wo.STATUS == 'PENDING_CLOSEOUT' %}highlight{% endif %}">
+            <td class="wo-number">{{ wo.WORK_ORDER_NO }}</td>
+            <td>{{ wo.WORK_ORDER_DESC }}</td>
+            <td><span class="status-badge status-{{ wo.STATUS|lower|replace('_', '-') }}">{{ wo.STATUS }}</span></td>
+            <td>{{ wo.OPEN_DATE.strftime('%m/%d/%Y') if wo.OPEN_DATE else 'N/A' }}</td>
+            <td class="currency">${{ "{:,.2f}".format(wo.ESTIMATED_COST) }}</td>
+            <td class="currency">${{ "{:,.2f}".format(wo.ACTUAL_COST) }}</td>
+            <td class="currency {% if wo.ACTUAL_COST - wo.ESTIMATED_COST > 0 %}variance-over{% else %}variance-under{% endif %}">
+                ${{ "{:+,.2f}".format(wo.ACTUAL_COST - wo.ESTIMATED_COST) }}
+            </td>
+            <td class="actions">
+                <a href="{{ url_for('work_order_detail', work_order_no=wo.WORK_ORDER_NO) }}" class="btn btn-primary">View</a>
+                <a href="{{ url_for('reconcile_work_order', work_order_no=wo.WORK_ORDER_NO) }}" class="btn btn-success">Reconcile</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div class="summary-stats">
+    <div class="stat-card">
+        <h3>Total Work Orders</h3>
+        <p class="stat-number">{{ work_orders|length }}</p>
+    </div>
+    <div class="stat-card">
+        <h3>Pending Closeout</h3>
+        <p class="stat-number">{{ work_orders|selectattr('STATUS', 'equalto', 'PENDING_CLOSEOUT')|list|length }}</p>
+    </div>
+</div>
+
+{% else %}
+<div class="no-data">
+    <p>No open work orders found.</p>
+    <p class="small">All work orders have been reconciled or there was an error connecting to the database.</p>
+</div>
+{% endif %}
+
+{% endblock %}

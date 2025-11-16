@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}Work Order {{ work_order.work_order_no }} - Details{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Work Order {{ work_order.work_order_no }}</h2>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">Back to List</a>
+</div>
+
+<div class="work-order-summary">
+    <div class="info-grid">
+        <div class="info-item">
+            <label>Description:</label>
+            <span>{{ work_order.work_order_desc }}</span>
+        </div>
+        <div class="info-item">
+            <label>Status:</label>
+            <span class="status-badge status-{{ work_order.status|lower|replace('_', '-') }}">{{ work_order.status }}</span>
+        </div>
+        <div class="info-item">
+            <label>Open Date:</label>
+            <span>{{ work_order.open_date.strftime('%m/%d/%Y') if work_order.open_date else 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+            <label>Location:</label>
+            <span>{{ work_order.location or 'Not specified' }}</span>
+        </div>
+        <div class="info-item">
+            <label>Work Type:</label>
+            <span>{{ work_order.work_type }}</span>
+        </div>
+        <div class="info-item">
+            <label>Project Type:</label>
+            <span>{{ work_order.project_type }}</span>
+        </div>
+        <div class="info-item">
+            <label>Plant Account:</label>
+            <span>{{ work_order.plant_account or 'Not assigned' }}</span>
+        </div>
+        <div class="info-item">
+            <label>Approved By:</label>
+            <span>{{ work_order.approved_by or 'Pending approval' }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="cost-summary">
+    <h3>Cost Summary</h3>
+    <table class="summary-table">
+        <tr>
+            <th>Category</th>
+            <th>Estimated</th>
+            <th>Actual</th>
+            <th>Variance</th>
+        </tr>
+        <tr>
+            <td>Materials</td>
+            <td class="currency">${{ "{:,.2f}".format(work_order.total_material_estimated) }}</td>
+            <td class="currency">${{ "{:,.2f}".format(work_order.total_material_actual) }}</td>
+            <td class="currency {% if work_order.total_material_actual - work_order.total_material_estimated > 0 %}variance-over{% else %}variance-under{% endif %}">
+                ${{ "{:+,.2f}".format(work_order.total_material_actual - work_order.total_material_estimated) }}
+            </td>
+        </tr>
+        <tr>
+            <td>Labor</td>
+            <td class="currency">-</td>
+            <td class="currency">${{ "{:,.2f}".format(work_order.total_labor_cost) }}</td>
+            <td class="currency">-</td>
+        </tr>
+        <tr>
+            <td>Overhead</td>
+            <td class="currency">${{ "{:,.2f}".format(work_order.total_overhead_estimated) }}</td>
+            <td class="currency">${{ "{:,.2f}".format(work_order.total_overhead_actual) }}</td>
+            <td class="currency {% if work_order.total_overhead_actual - work_order.total_overhead_estimated > 0 %}variance-over{% else %}variance-under{% endif %}">
+                ${{ "{:+,.2f}".format(work_order.total_overhead_actual - work_order.total_overhead_estimated) }}
+            </td>
+        </tr>
+        <tr>
+            <td>Equipment</td>
+            <td class="currency">-</td>
+            <td class="currency">${{ "{:,.2f}".format(work_order.total_equipment_cost) }}</td>
+            <td class="currency">-</td>
+        </tr>
+        <tr class="total-row">
+            <td><strong>Total</strong></td>
+            <td class="currency"><strong>${{ "{:,.2f}".format(work_order.estimated_cost) }}</strong></td>
+            <td class="currency"><strong>${{ "{:,.2f}".format(work_order.actual_cost) }}</strong></td>
+            <td class="currency {% if work_order.cost_variance > 0 %}variance-over{% else %}variance-under{% endif %}">
+                <strong>${{ "{:+,.2f}".format(work_order.cost_variance) }} ({{ "{:+.1f}".format(work_order.variance_percent) }}%)</strong>
+            </td>
+        </tr>
+    </table>
+</div>
+
+<div class="detail-sections">
+    <!-- Materials -->
+    <section class="detail-section">
+        <h3>Materials ({{ work_order.materials|length }} items)</h3>
+        {% if work_order.materials %}
+        <table class="detail-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Description</th>
+                    <th>Qty Est</th>
+                    <th>Qty Act</th>
+                    <th>Unit Cost Est</th>
+                    <th>Unit Cost Act</th>
+                    <th>Total Est</th>
+                    <th>Total Act</th>
+                    <th>Variance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for mat in work_order.materials %}
+                <tr>
+                    <td>{{ mat.material_code }}</td>
+                    <td>{{ mat.material_desc }}</td>
+                    <td>{{ "{:.2f}".format(mat.quantity_estimated) }}</td>
+                    <td>{{ "{:.2f}".format(mat.quantity_actual) }}</td>
+                    <td class="currency">${{ "{:,.2f}".format(mat.unit_cost_estimated) }}</td>
+                    <td class="currency">${{ "{:,.2f}".format(mat.unit_cost_actual) }}</td>
+                    <td class="currency">${{ "{:,.2f}".format(mat.total_estimated) }}</td>
+                    <td class="currency">${{ "{:,.2f}".format(mat.total_actual) }}</td>
+                    <td class="currency {% if mat.cost_variance > 0 %}variance-over{% else %}variance-under{% endif %}">
+                        ${{ "{:+,.2f}".format(mat.cost_variance) }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="no-data">No materials recorded</p>
+        {% endif %}
+    </section>
+
+    <!-- Labor -->
+    <section class="detail-section">
+        <h3>Labor ({{ work_order.labor|length }} entries)</h3>
+        {% if work_order.labor %}
+        <table class="detail-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Employee</th>
+                    <th>Hours</th>
+                    <th>Rate</th>
+                    <th>Total</th>
+                    <th>Type</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for lab in work_order.labor %}
+                <tr>
+                    <td>{{ lab.labor_date.strftime('%m/%d/%Y') if lab.labor_date else 'N/A' }}</td>
+                    <td>{{ lab.employee_name }}</td>
+                    <td>{{ "{:.2f}".format(lab.hours_worked) }}</td>
+                    <td class="currency">${{ "{:,.2f}".format(lab.hourly_rate) }}</td>
+                    <td class="currency">${{ "{:,.2f}".format(lab.total_labor_cost) }}</td>
+                    <td>{{ lab.labor_type }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="no-data">No labor charges recorded</p>
+        {% endif %}
+    </section>
+
+    <!-- Overhead -->
+    <section class="detail-section">
+        <h3>Overhead ({{ work_order.overhead|length }} entries)</h3>
+        {% if work_order.overhead %}
+        <table class="detail-table">
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>Description</th>
+                    <th>Estimated</th>
+                    <th>Actual</th>
+                    <th>Variance</th>
+                    <th>Method</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for oh in work_order.overhead %}
+                <tr>
+                    <td>{{ oh.overhead_type }}</td>
+                    <td>{{ oh.overhead_desc }}</td>
+                    <td class="currency">${{ "{:,.2f}".format(oh.estimated_amount) }}</td>
+                    <td class="currency">${{ "{:,.2f}".format(oh.actual_amount) }}</td>
+                    <td class="currency {% if oh.variance > 0 %}variance-over{% else %}variance-under{% endif %}">
+                        ${{ "{:+,.2f}".format(oh.variance) }}
+                    </td>
+                    <td>{{ oh.allocation_method }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="no-data">No overhead charges recorded</p>
+        {% endif %}
+    </section>
+</div>
+
+<div class="action-buttons">
+    <a href="{{ url_for('reconcile_work_order', work_order_no=work_order.work_order_no) }}" class="btn btn-success btn-large">
+        Perform Reconciliation
+    </a>
+</div>
+
+{% endblock %}

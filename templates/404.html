@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Page Not Found{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>404 - Page Not Found</h2>
+</div>
+
+<div class="no-data">
+    <h3>Oops! The page you're looking for doesn't exist.</h3>
+    <p>The work order or page you requested could not be found.</p>
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('index') }}" class="btn btn-primary">Return to Work Order List</a>
+    </div>
+</div>
+{% endblock %}

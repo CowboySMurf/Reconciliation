@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Server Error{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>500 - Internal Server Error</h2>
+</div>
+
+<div class="no-data">
+    <h3>Something went wrong on our end.</h3>
+    <p>We're sorry, but an error occurred while processing your request.</p>
+    <p class="small">Please try again later or contact your system administrator if the problem persists.</p>
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('index') }}" class="btn btn-primary">Return to Work Order List</a>
+    </div>
+</div>
+{% endblock %}
